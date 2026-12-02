@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>2026 국민안전 교통·모빌리티 대상 | QR 현장 추첨 시스템</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #050a18;
+            --bg-card: rgba(13, 25, 51, 0.78);
+            --bg-card-hover: rgba(20, 38, 76, 0.92);
+            --primary: #00e5ff;
+            --primary-glow: rgba(0, 229, 255, 0.35);
+            --accent: #2979ff;
+            --gold: #ffd700;
+            --text-main: #f4f8ff;
+            --text-sub: #9cb0d1;
+            --border: rgba(0, 229, 255, 0.22);
+            --danger: #ff4d6d;
+            --success: #00e676;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+            background: radial-gradient(circle at 50% 0%, #102554 0%, var(--bg-dark) 70%);
+            color: var(--text-main);
+            min-height: 100vh;
+            line-height: 1.5;
+            padding-bottom: 48px;
+        }
+
+        .container {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 24px 18px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            background: var(--bg-card);
+            box-shadow: 0 0 30px rgba(0, 229, 255, 0.08);
+        }
+
+        .event-badge {
+            display: inline-block;
+            font-size: 0.78rem;
+            letter-spacing: 0.08em;
+            color: var(--primary);
+            border: 1px solid rgba(0, 229, 255, 0.4);
+            padding: 4px 12px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            font-size: clamp(1.45rem, 3vw, 2.2rem);
+            font-weight: 800;
+            background: linear-gradient(90deg, #ffffff, var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            color: var(--text-sub);
+            font-size: 0.95rem;
+            margin-top: 6px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: var(--bg-card);
+            color: var(--text-sub);
+            border: 1px solid var(--border);
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+            background: var(--bg-card-hover);
+        }
+
+        .tab-btn.active {
+            color: #050a18;
+            background: var(--primary);
+            border-color: var(--primary);
+            box-shadow: 0 0 18px var(--primary-glow);
+        }
+
+        .view-section {
+            display: none;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px;
+            backdrop-filter: blur(8px);
+        }
+
+        .card-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-bottom: 14px;
+            color: var(--primary);
+        }
+
+        .prize-selector {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .prize-card {
+            background: rgba(8, 16, 36, 0.85);
+            border: 1px solid rgba(156, 176, 209, 0.25);
+            border-radius: 12px;
+            padding: 14px;
+            cursor: pointer;
+            transition: 0.2s ease;
+            text-align: center;
+        }
+
+        .prize-card.selected {
+            border-color: var(--primary);
+            box-shadow: 0 0 16px var(--primary-glow);
+            background: rgba(0, 229, 255, 0.1);
+        }
+
+        .prize-card.completed {
+            opacity: 0.55;
+        }
+
+        .prize-name {
+            font-weight: 800;
+            font-size: 1rem;
+            margin-bottom: 4px;
+        }
+
+        .prize-count {
+            font-size: 0.85rem;
+            color: var(--text-sub);
+        }
+
+        .slot-stage {
+            text-align: center;
+            padding: 34px 20px;
+            border-radius: 14px;
+            background: rgba(4, 10, 24, 0.9);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            margin-bottom: 18px;
+        }
+
+        #current-prize-label {
+            font-size: 0.95rem;
+            color: var(--gold);
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        #slot-number {
+            font-size: clamp(2.6rem, 7vw, 4.4rem);
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            color: var(--primary);
+            text-shadow: 0 0 24px var(--primary-glow);
+            margin: 6px 0 12px;
+        }
+
+        #slot-detail {
+            font-size: 1.05rem;
+            color: var(--text-main);
+            min-height: 30px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px 20px;
+            font-size: 1.05rem;
+            font-weight: 800;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            color: #050a18;
+            cursor: pointer;
+            transition: 0.2s ease;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .winners-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .winner-group-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .badge-count {
+            background: rgba(0, 229, 255, 0.15);
+            color: var(--primary);
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+        }
+
+        .winner-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.04);
+            margin-bottom: 6px;
+            font-size: 0.92rem;
+        }
+
+        .w-num {
+            font-weight: 800;
+            color: var(--gold);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: rgba(8, 16, 36, 0.85);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .stat-label {
+            font-size: 0.82rem;
+            color: var(--text-sub);
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 4px 0;
+        }
+
+        .stat-sub {
+            font-size: 0.78rem;
+            color: var(--text-sub);
+        }
+
+        .admin-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .btn-sm {
+            padding: 9px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: rgba(16, 34, 68, 0.9);
+            color: var(--text-main);
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-sm.danger {
+            border-color: rgba(255, 77, 109, 0.5);
+            color: #ff8fa3;
+        }
+
+        .qr-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        #qrcode-container {
+            background: #ffffff;
+            padding: 12px;
+            border-radius: 12px;
+        }
+
+        .share-row {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+            margin-top: 6px;
+        }
+
+        .share-row input {
+            flex: 1;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: rgba(5, 10, 24, 0.9);
+            color: var(--text-main);
+            font-size: 0.82rem;
+        }
+
+        .org-bar-item {
+            margin-bottom: 10px;
+            font-size: 0.86rem;
+        }
+
+        .org-bar-track {
+            height: 7px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            margin-top: 4px;
+            overflow: hidden;
+        }
+
+        .org-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            margin-top: 14px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+
+        th, td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(156, 176, 209, 0.14);
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        th {
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .badge-win {
+            background: rgba(0, 230, 118, 0.15);
+            color: var(--success);
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.8rem;
+        }
+
+        .entry-wrap {
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--text-main);
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(5, 10, 24, 0.85);
+            color: var(--text-main);
+            font-size: 0.98rem;
+        }
+
+        .ticket-box {
+            text-align: center;
+            padding: 24px 16px;
+            border-radius: 14px;
+            background: rgba(0, 229, 255, 0.08);
+            border: 1px solid var(--primary);
+        }
+
+        .ticket-num {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: var(--primary);
+            margin: 10px 0;
+        }
+
+        @media (max-width: 640px) {
+            .prize-selector {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header id="main-header">
+            <div class="event-badge">2026 NATIONAL SAFETY TRAFFIC &amp; MOBILITY AWARDS</div>
+            <h1>2026 국민안전 교통·모빌리티 대상</h1>
+            <p class="subtitle">현장 QR 참여 등록 및 실시간 경품 추첨 시스템 (정원 450명 · 총 11개 경품)</p>
+        </header>
+
+        <nav class="nav-tabs">
+            <button class="tab-btn active" onclick="switchTab('stage')">추첨 전광판</button>
+            <button class="tab-btn" onclick="switchTab('admin')">관리자 · 집계현황</button>
+            <button class="tab-btn" onclick="switchTab('entry')">참여자 응모</button>
+        </nav>
+
+        <!-- 1. 추첨 전광판 -->
+        <section id="view-stage" class="view-section active">
+            <div class="prize-selector">
+                <div id="card-coffee" class="prize-card selected" onclick="selectPrize('coffee')">
+                    <div class="prize-name">☕ 커피 상품권</div>
+                    <div id="count-coffee" class="prize-count">남은 수량: 5 / 5개</div>
+                </div>
+                <div id="card-tumbler" class="prize-card" onclick="selectPrize('tumbler')">
+                    <div class="prize-name">🥤 스탠리 텀블러</div>
+                    <div id="count-tumbler" class="prize-count">남은 수량: 5 / 5개</div>
+                </div>
+                <div id="card-watch" class="prize-card" onclick="selectPrize('watch')">
+                    <div class="prize-name">⌚ 갤럭시워치9</div>
+                    <div id="count-watch" class="prize-count">남은 수량: 1 / 1개</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="slot-stage">
+                    <div id="current-prize-label">현재 추첨 경품: 커피 상품권 (남은 수량 5개)</div>
+                    <div id="slot-number">M-000</div>
+                    <div id="slot-detail">추첨 대기 중</div>
+                </div>
+                <button id="btn-start-draw" class="btn-primary" onclick="startDraw()">추첨 시작</button>
+            </div>
+
+            <div class="winners-grid">
+                <div class="card">
+                    <div class="winner-group-header">
+                        <span>☕ 커피 상품권 당첨자</span>
+                        <span id="badge-coffee" class="badge-count">0/5</span>
+                    </div>
+                    <div id="list-coffee"></div>
+                </div>
+                <div class="card">
+                    <div class="winner-group-header">
+                        <span>🥤 스탠리 텀블러 당첨자</span>
+                        <span id="badge-tumbler" class="badge-count">0/5</span>
+                    </div>
+                    <div id="list-tumbler"></div>
+                </div>
+                <div class="card">
+                    <div class="winner-group-header">
+                        <span>⌚ 갤럭시워치9 당첨자</span>
+                        <span id="badge-watch" class="badge-count">0/1</span>
+                    </div>
+                    <div id="list-watch"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 관리자 · 집계현황 -->
+        <section id="view-admin" class="view-section">
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-label">총 등록 인원</div>
+                    <div id="stat-total" class="stat-value">0명</div>
+                    <div id="stat-remain" class="stat-sub">잔여 정원: 450명 (0.0%)</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">추첨 대상 인원</div>
+                    <div id="stat-eligible" class="stat-value">0명</div>
+                    <div class="stat-sub">미당첨 유효 참여자</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">당첨 완료 인원</div>
+                    <div id="stat-winners" class="stat-value">0 / 11명</div>
+                    <div id="stat-prize-remain" class="stat-sub">잔여 경품: 11개</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">참여 기관·소속</div>
+                    <div id="stat-orgs" class="stat-value">0곳</div>
+                    <div class="stat-sub">중복 제외 기준</div>
+                </div>
+            </div>
+
+            <div class="admin-actions">
+                <button class="btn-sm" onclick="addTestParticipants()">테스트 인원 +30명 추가</button>
+                <button class="btn-sm" onclick="exportToExcel()">CSV 결과 다운로드</button>
+                <button class="btn-sm danger" onclick="resetWinnersOnly()">당첨 내역만 초기화</button>
+                <button class="btn-sm danger" onclick="resetAllData()">전체 데이터 초기화</button>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-title">참여자 현장 QR 코드</div>
+                    <div class="qr-box">
+                        <div id="qrcode-container"></div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+                            <button class="btn-sm" onclick="downloadQR()">QR 이미지 저장</button>
+                            <button class="btn-sm" onclick="copyShareUrl()">링크 복사</button>
+                        </div>
+                        <div class="share-row">
+                            <input id="share-url-input" type="text" readonly />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">소속별 참여 현황 (상위 5곳)</div>
+                    <div id="org-distribution"></div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 20px;">
+                <div class="card-title">참여자 등록 명단</div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>고유번호</th>
+                                <th>성명</th>
+                                <th>소속</th>
+                                <th>휴대폰 뒷자리</th>
+                                <th>등록시간</th>
+                                <th>당첨경품</th>
+                            </tr>
+                        </thead>
+                        <tbody id="participant-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 참여자 응모 -->
+        <section id="view-entry" class="view-section">
+            <div class="entry-wrap">
+                <div id="entry-form-card" class="card">
+                    <div class="card-title">현장 참여자 응모 등록</div>
+                    <form id="entry-form" onsubmit="handleRegister(event)">
+                        <div class="form-group">
+                            <label for="user-name">성명</label>
+                            <input id="user-name" type="text" placeholder="홍길동" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="user-org">소속 (기관·회사·부서)</label>
+                            <input id="user-org" type="text" placeholder="한국도로공사 교통처" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="user-phone">휴대폰 번호 뒷자리 (4자리)</label>
+                            <input id="user-phone" type="text" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="1234" required />
+                        </div>
+                        <button id="btn-submit-entry" type="submit" class="btn-primary">응모하기 및 고유번호 발급</button>
+                    </form>
+                </div>
+
+                <div id="entry-ticket-card" class="card" style="display: none;">
+                    <div class="ticket-box">
+                        <div class="stat-label">응모 완료 · 추첨 고유번호</div>
+                        <div id="issued-number" class="ticket-num">M-001</div>
+                        <div style="font-size: 1.05rem; font-weight: 700;">
+                            <span id="issued-name"></span> <span id="issued-phone" style="color: var(--primary);"></span>
+                        </div>
+                        <div id="issued-org" style="color: var(--text-sub); margin-top: 4px;"></div>
+                        <p style="font-size: 0.82rem; color: var(--text-sub); margin-top: 14px;">
+                            전광판 추첨 시 고유번호를 확인해 주세요.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        /* 발급받은 Google Apps Script 웹 앱 URL(/exec)을 아래 큰따옴표 안에 입력하세요 */
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxcosWZ7n2GjnXy57GnbSf6cWHk704p4AU3w8OTKQ39VzBoHon2zkcYJQu8Lc9sgps4/exec";
+
+        const MAX_PARTICIPANTS = 450;
+        const PRIZE_CONFIG = {
+            coffee: { name: '커피 상품권', max: 5 },
+            tumbler: { name: '스탠리 텀블러', max: 5 },
+            watch: { name: '갤럭시워치9', max: 1 }
+        };
+
+        const LOCAL_TICKET_KEY = 'mobility_2026_my_ticket';
+        const LOCAL_TOKEN_KEY = 'mobility_2026_reset_token';
+        const LOCAL_PARTICIPANTS_KEY = 'mobility_2026_participants';
+
+        let participants = JSON.parse(localStorage.getItem(LOCAL_PARTICIPANTS_KEY)) || [];
+        let currentResetToken = localStorage.getItem(LOCAL_TOKEN_KEY) || 'init_1';
+        let selectedPrizeKey = 'coffee';
+        let isDrawing = false;
+        let lastCloudSyncAt = 0;
+
+        function clearAllLocalTickets() {
+            localStorage.removeItem(LOCAL_TICKET_KEY);
+            Object.keys(localStorage).forEach((key) => {
+                if (key.startsWith('mobility_2026_my_ticket')) {
+                    localStorage.removeItem(key);
+                }
+            });
+        }
+
+        function applyResetToken(newToken, serverParticipants = []) {
+            if (!newToken) return;
+            const normalizedToken = String(newToken).trim();
+            const prevToken = localStorage.getItem(LOCAL_TOKEN_KEY);
+
+            currentResetToken = normalizedToken;
+            localStorage.setItem(LOCAL_TOKEN_KEY, normalizedToken);
+
+            // 서버 resetToken이 변경되었거나, 서버 명단이 비워진 초기화 상태인데 기기에만 티켓이 남은 경우 정리
+            if ((prevToken && prevToken !== normalizedToken) || (Array.isArray(serverParticipants) && serverParticipants.length === 0 && localStorage.getItem(LOCAL_TICKET_KEY))) {
+                clearAllLocalTickets();
+                checkAlreadyRegistered();
+            }
+        }
+
+        async function initApp() {
+            checkUrlMode();
+            initQRCode();
+            checkAlreadyRegistered();
+            await syncAndRender();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initApp();
+
+            window.addEventListener('pageshow', () => {
+                participants = JSON.parse(localStorage.getItem(LOCAL_PARTICIPANTS_KEY)) || [];
+                currentResetToken = localStorage.getItem(LOCAL_TOKEN_KEY) || currentResetToken;
+                checkAlreadyRegistered();
+                if (GOOGLE_SCRIPT_URL) {
+                    fetchFromCloud(true);
+                } else {
+                    renderAll();
+                }
+            });
+
+            window.addEventListener('storage', () => {
+                participants = JSON.parse(localStorage.getItem(LOCAL_PARTICIPANTS_KEY)) || [];
+                currentResetToken = localStorage.getItem(LOCAL_TOKEN_KEY) || currentResetToken;
+                checkAlreadyRegistered();
+                renderAll();
+            });
+
+            if (GOOGLE_SCRIPT_URL) {
+                setInterval(() => fetchFromCloud(false), 4000);
+            }
+        });
+
+        function checkUrlMode() {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('mode') === 'entry') {
+                document.getElementById('main-header').style.display = 'none';
+                switchTab('entry');
+            }
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+            document.getElementById(`view-${tabName}`).classList.add('active');
+            const btns = document.querySelectorAll('.tab-btn');
+            if (tabName === 'stage') btns[0].classList.add('active');
+            if (tabName === 'admin') btns[1].classList.add('active');
+            if (tabName === 'entry') {
+                btns[2].classList.add('active');
+                checkAlreadyRegistered();
+            }
+
+            renderAll();
+        }
+
+        function initQRCode() {
+            const baseUrl = window.location.href.split('?')[0];
+            const entryUrl = `${baseUrl}?mode=entry`;
+            const urlInput = document.getElementById('share-url-input');
+            if (urlInput) {
+                urlInput.value = entryUrl;
+            }
+
+            const qrContainer = document.getElementById('qrcode-container');
+            if (!qrContainer) return;
+            qrContainer.innerHTML = '';
+            new QRCode(qrContainer, {
+                text: entryUrl,
+                width: 180,
+                height: 180,
+                colorDark: "#050A18",
+                colorLight: "#FFFFFF",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        }
+
+        function copyShareUrl() {
+            const input = document.getElementById('share-url-input');
+            if (!input) return;
+            input.select();
+            input.setSelectionRange(0, 99999);
+            navigator.clipboard?.writeText(input.value).catch(() => document.execCommand('copy'));
+            alert('참여자 전용 응모 링크가 복사되었습니다.');
+        }
+
+        function downloadQR() {
+            const canvas = document.querySelector('#qrcode-container canvas');
+            const img = document.querySelector('#qrcode-container img');
+            const link = document.createElement('a');
+            link.download = '2026_국민안전_교통모빌리티대상_QR.png';
+
+            if (canvas) {
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            } else if (img && img.src) {
+                link.href = img.src;
+                link.click();
+            }
+        }
+
+        function formatTicketNumber(index) {
+            return 'M-' + String(index).padStart(3, '0');
+        }
+
+        function checkAlreadyRegistered() {
+            const formCard = document.getElementById('entry-form-card');
+            const ticketCard = document.getElementById('entry-ticket-card');
+            if (!formCard || !ticketCard) return;
+
+            const myTicket = JSON.parse(localStorage.getItem(LOCAL_TICKET_KEY));
+            const form = document.getElementById('entry-form');
+
+            if (myTicket) {
+                showIssuedTicket(myTicket);
+            } else {
+                formCard.style.display = 'block';
+                ticketCard.style.display = 'none';
+                if (form) form.reset();
+                const btn = document.getElementById('btn-submit-entry');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = '응모하기 및 고유번호 발급';
+                }
+            }
+        }
+
+        function showIssuedTicket(ticket) {
+            document.getElementById('entry-form-card').style.display = 'none';
+            document.getElementById('entry-ticket-card').style.display = 'block';
+            document.getElementById('issued-number').textContent = ticket.id;
+            document.getElementById('issued-name').textContent = ticket.name;
+            document.getElementById('issued-phone').textContent = `(${ticket.phone || '----'})`;
+            document.getElementById('issued-org').textContent = ticket.org;
+        }
+
+        function normalizeOrg(raw) {
+            return raw.trim().replace(/\s+/g, ' ');
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('user-name').value.trim();
+            const org = normalizeOrg(document.getElementById('user-org').value);
+            const phone = document.getElementById('user-phone').value.trim();
+
+            if (!name || !org) return;
+
+            if (!/^\d{4}$/.test(phone)) {
+                alert('휴대폰 번호 뒷자리 숫자 4자리를 정확히 입력해 주세요.');
+                return;
+            }
+
+            if (localStorage.getItem(LOCAL_TICKET_KEY)) {
+                alert('이미 응모가 완료된 기기입니다.');
+                return;
+            }
+
+            if (participants.length >= MAX_PARTICIPANTS) {
+                alert('죄송합니다. 선착순 정원(450명)이 마감되었습니다.');
+                return;
+            }
+
+            const isDuplicate = participants.some(
+                p => p.name === name && p.org === org && String(p.phone) === phone
+            );
+            if (isDuplicate) {
+                alert('동일한 성명, 소속, 휴대폰 뒷자리로 이미 등록된 내역이 있습니다.');
+                return;
+            }
+
+            const btn = document.getElementById('btn-submit-entry');
+            btn.disabled = true;
+            btn.textContent = '고유번호 발급 중...';
+
+            const newParticipant = {
+                id: formatTicketNumber(participants.length + 1),
+                name: name,
+                org: org,
+                phone: phone,
+                round: currentResetToken,
+                time: new Date().toLocaleTimeString('ko-KR', { hour12: false }),
+                prize: null
+            };
+
+            if (GOOGLE_SCRIPT_URL) {
+                try {
+                    const res = await fetch(GOOGLE_SCRIPT_URL, {
+                        method: 'POST',
+                        cache: 'no-store',
+                        body: JSON.stringify({ action: 'register', data: newParticipant })
+                    });
+                    const result = await res.json();
+                    if (result.status === 'duplicate') {
+                        alert('이미 등록된 참여자입니다. (성명·소속·휴대폰 뒷자리 중복)');
+                        btn.disabled = false;
+                        btn.textContent = '응모하기 및 고유번호 발급';
+                        return;
+                    }
+                    if (result.status === 'full') {
+                        alert('선착순 450명이 마감되었습니다.');
+                        btn.disabled = false;
+                        btn.textContent = '응모하기 및 고유번호 발급';
+                        return;
+                    }
+                    newParticipant.id = result.assignedId || newParticipant.id;
+                    if (result.resetToken) {
+                        localStorage.setItem(LOCAL_TOKEN_KEY, String(result.resetToken));
+                        currentResetToken = String(result.resetToken);
+                        newParticipant.round = currentResetToken;
+                    }
+                    await fetchFromCloud(true);
+                } catch (err) {
+                    console.error(err);
+                }
+            } else {
+                participants.push(newParticipant);
+                saveLocal();
+            }
+
+            localStorage.setItem(LOCAL_TICKET_KEY, JSON.stringify(newParticipant));
+            showIssuedTicket(newParticipant);
+            renderAll();
+        }
+
+        function selectPrize(key) {
+            if (isDrawing) return;
+            selectedPrizeKey = key;
+            document.querySelectorAll('.prize-card').forEach(c => c.classList.remove('selected'));
+            document.getElementById(`card-${key}`).classList.add('selected');
+            updateStageStatus();
+        }
+
+        function startDraw() {
+            if (isDrawing) return;
+
+            const currentWinners = participants.filter(p => p.prize === selectedPrizeKey);
+            const maxCount = PRIZE_CONFIG[selectedPrizeKey].max;
+
+            if (currentWinners.length >= maxCount) {
+                alert(`${PRIZE_CONFIG[selectedPrizeKey].name} 추첨이 모두 완료되었습니다.`);
+                return;
+            }
+
+            const eligiblePool = participants.filter(p => !p.prize);
+            if (eligiblePool.length === 0) {
+                alert('추첨 가능한 미당첨 참여자가 없습니다.');
+                return;
+            }
+
+            isDrawing = true;
+            const drawBtn = document.getElementById('btn-start-draw');
+            drawBtn.disabled = true;
+            drawBtn.textContent = '추첨 진행 중...';
+
+            const slotNumEl = document.getElementById('slot-number');
+            const slotDetailEl = document.getElementById('slot-detail');
+            slotDetailEl.textContent = '행운의 주인공을 찾고 있습니다...';
+
+            const randomBuffer = new Uint32Array(1);
+            window.crypto.getRandomValues(randomBuffer);
+            const winnerIndex = randomBuffer[0] % eligiblePool.length;
+            const winner = eligiblePool[winnerIndex];
+
+            let ticks = 0;
+            const maxTicks = 32;
+            const interval = setInterval(() => {
+                const randSample = eligiblePool[Math.floor(Math.random() * eligiblePool.length)];
+                slotNumEl.textContent = randSample.id;
+                slotDetailEl.textContent = `${randSample.org} · ${randSample.name} (${randSample.phone})`;
+                ticks++;
+
+                if (ticks >= maxTicks) {
+                    clearInterval(interval);
+                    finalizeWinner(winner);
+                }
+            }, 65);
+        }
+
+        async function finalizeWinner(winner) {
+            try {
+                const target = participants.find(p => p.id === winner.id);
+                if (target) {
+                    target.prize = selectedPrizeKey;
+                }
+
+                document.getElementById('slot-number').textContent = winner.id;
+                document.getElementById('slot-detail').innerHTML =
+                    `🎉 축하합니다! <strong>${winner.name}</strong> (${winner.org} / ${winner.phone}) 🎉`;
+
+                if (typeof confetti === 'function') {
+                    confetti({
+                        particleCount: 130,
+                        spread: 80,
+                        origin: { y: 0.6 },
+                        colors: ['#00e5ff', '#2979ff', '#ffd700', '#ffffff']
+                    });
+                }
+
+                if (GOOGLE_SCRIPT_URL) {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 3000);
+
+                    try {
+                        await fetch(GOOGLE_SCRIPT_URL, {
+                            method: 'POST',
+                            mode: 'no-cors',
+                            cache: 'no-store',
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify({ action: 'win', id: winner.id, prize: selectedPrizeKey }),
+                            signal: controller.signal
+                        });
+                    } catch (netErr) {
+                        console.warn('구글 시트 당첨 기록 전송 지연/오류 (로컬 당첨은 정상 반영됨):', netErr);
+                    } finally {
+                        clearTimeout(timeoutId);
+                    }
+                }
+
+                saveLocal();
+            } finally {
+                isDrawing = false;
+                const drawBtn = document.getElementById('btn-start-draw');
+                if (drawBtn) {
+                    drawBtn.disabled = false;
+                    drawBtn.textContent = '추첨 시작';
+                }
+                renderAll();
+            }
+        }
+
+        function renderAll() {
+            updateStageStatus();
+            renderWinnersBoard();
+            renderAdminStats();
+        }
+
+        function updateStageStatus() {
+            ['coffee', 'tumbler', 'watch'].forEach(key => {
+                const wonCount = participants.filter(p => p.prize === key).length;
+                const max = PRIZE_CONFIG[key].max;
+                const remain = max - wonCount;
+                document.getElementById(`count-${key}`).textContent = `남은 수량: ${remain} / ${max}개`;
+
+                const card = document.getElementById(`card-${key}`);
+                if (remain === 0) card.classList.add('completed');
+                else card.classList.remove('completed');
+            });
+
+            const curWon = participants.filter(p => p.prize === selectedPrizeKey).length;
+            const curMax = PRIZE_CONFIG[selectedPrizeKey].max;
+            document.getElementById('current-prize-label').textContent =
+                `현재 추첨 경품: ${PRIZE_CONFIG[selectedPrizeKey].name} (남은 수량 ${curMax - curWon}개)`;
+        }
+
+        function renderWinnersBoard() {
+            ['coffee', 'tumbler', 'watch'].forEach(key => {
+                const list = participants.filter(p => p.prize === key);
+                const max = PRIZE_CONFIG[key].max;
+                document.getElementById(`badge-${key}`).textContent = `${list.length}/${max}`;
+
+                const container = document.getElementById(`list-${key}`);
+                if (list.length === 0) {
+                    container.innerHTML = `<div style="color: var(--text-sub); font-size: 0.85rem; padding: 10px 0;">아직 당첨자가 없습니다.</div>`;
+                } else {
+                    container.innerHTML = list.map(w => `
+                        <div class="winner-item">
+                            <span class="w-num">${w.id}</span>
+                            <span><strong>${w.name}</strong> <small style="color: var(--text-sub);">(${w.org} · ${w.phone})</small></span>
+                        </div>
+                    `).join('');
+                }
+            });
+        }
+
+        function renderAdminStats() {
+            const total = participants.length;
+            const winners = participants.filter(p => p.prize !== null);
+            const eligible = total - winners.length;
+            const rate = ((total / MAX_PARTICIPANTS) * 100).toFixed(1);
+
+            document.getElementById('stat-total').textContent = `${total}명`;
+            document.getElementById('stat-remain').textContent = `잔여 정원: ${MAX_PARTICIPANTS - total}명 (${rate}%)`;
+            document.getElementById('stat-eligible').textContent = `${eligible}명`;
+            document.getElementById('stat-winners').textContent = `${winners.length} / 11명`;
+            document.getElementById('stat-prize-remain').textContent = `잔여 경품: ${11 - winners.length}개`;
+
+            const orgMap = {};
+            participants.forEach(p => {
+                orgMap[p.org] = (orgMap[p.org] || 0) + 1;
+            });
+            const sortedOrgs = Object.entries(orgMap).sort((a, b) => b[1] - a[1]);
+            document.getElementById('stat-orgs').textContent = `${sortedOrgs.length}곳`;
+
+            const orgDistEl = document.getElementById('org-distribution');
+            if (sortedOrgs.length === 0) {
+                orgDistEl.innerHTML = `<p style="font-size: 0.85rem; color: var(--text-sub); text-align: left;">데이터가 없습니다.</p>`;
+            } else {
+                orgDistEl.innerHTML = sortedOrgs.slice(0, 5).map(([org, cnt]) => {
+                    const pct = Math.round((cnt / total) * 100);
+                    return `
+                        <div class="org-bar-item">
+                            <div style="display:flex; justify-content:space-between; gap:8px;">
+                                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${org}</span>
+                                <span style="color:var(--primary); font-weight:700; flex-shrink:0;">${cnt}명 (${pct}%)</span>
+                            </div>
+                            <div class="org-bar-track"><div class="org-bar-fill" style="width:${pct}%"></div></div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const tbody = document.getElementById('participant-tbody');
+            if (total === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--text-sub); padding: 30px;">등록된 참여자가 없습니다.</td></tr>`;
+            } else {
+                tbody.innerHTML = [...participants].reverse().map(p => `
+                    <tr>
+                        <td style="font-weight: 700; color: var(--primary);">${p.id}</td>
+                        <td><strong>${p.name}</strong></td>
+                        <td>${p.org}</td>
+                        <td style="color: var(--accent); font-weight: 600;">${p.phone || '-'}</td>
+                        <td style="color: var(--text-sub);">${p.time}</td>
+                        <td>${p.prize ? `<span class="badge-win">${PRIZE_CONFIG[p.prize].name}</span>` : '-'}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function exportToExcel() {
+            if (participants.length === 0) {
+                alert('저장할 참여자 데이터가 없습니다.');
+                return;
+            }
+
+            let csv = '\uFEFF고유번호,성명,소속,휴대폰뒷자리,회차,등록시간,당첨경품\n';
+            participants.forEach(p => {
+                const prizeName = p.prize ? PRIZE_CONFIG[p.prize].name : '미당첨';
+                csv += `"${p.id}","${p.name}","${p.org}","${p.phone || ''}","${p.round || currentResetToken}","${p.time}","${prizeName}"\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `2026_국민안전_교통모빌리티대상_추첨결과_${dateStr}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function addTestParticipants() {
+            const sampleOrgs = [
+                '한국도로공사 교통처',
+                '한국도로공사 스마트도로처',
+                '국토교통부 모빌리티정책과',
+                '한국교통안전공단 첨단자동차검사연구처',
+                '현대자동차 모빌리티전략팀',
+                '카카오모빌리티 자율주행사업팀',
+                '서울교통공사 안전관리본부'
+            ];
+            const sampleLast = ['김', '이', '박', '최', '정', '강', '조', '윤', '장', '임'];
+            const sampleFirst = ['민준', '서연', '도윤', '지우', '하준', '서윤', '지호', '하은', '준우', '수빈'];
+
+            const addCount = Math.min(30, MAX_PARTICIPANTS - participants.length);
+            if (addCount <= 0) {
+                alert('이미 450명 정원이 가득 찼습니다.');
+                return;
+            }
+
+            for (let i = 0; i < addCount; i++) {
+                const name = sampleLast[Math.floor(Math.random() * sampleLast.length)] +
+                             sampleFirst[Math.floor(Math.random() * sampleFirst.length)];
+                const org = sampleOrgs[Math.floor(Math.random() * sampleOrgs.length)];
+                const phone = String(Math.floor(1000 + Math.random() * 9000));
+                participants.push({
+                    id: formatTicketNumber(participants.length + 1),
+                    name: name,
+                    org: org,
+                    phone: phone,
+                    round: currentResetToken,
+                    time: new Date().toLocaleTimeString('ko-KR', { hour12: false }),
+                    prize: null
+                });
+            }
+            saveLocal();
+            renderAll();
+        }
+
+        async function resetWinnersOnly() {
+            if (!confirm('당첨 내역만 초기화하시겠습니까? 참여자 명단은 유지됩니다.')) return;
+            participants.forEach(p => p.prize = null);
+            document.getElementById('slot-number').textContent = 'M-000';
+            document.getElementById('slot-detail').textContent = '추첨 대기 중';
+            saveLocal();
+            renderAll();
+
+            if (GOOGLE_SCRIPT_URL) {
+                try {
+                    await fetch(GOOGLE_SCRIPT_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        cache: 'no-store',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ action: 'reset_winners' })
+                    });
+                } catch (e) {
+                    console.error('당첨 내역 서버 초기화 오류:', e);
+                }
+            }
+        }
+
+        async function resetAllData() {
+            if (!confirm('모든 참여자 명단과 당첨 내역을 완전히 삭제하고 초기화하시겠습니까?')) return;
+            const nextToken = 'reset_' + Date.now();
+            participants = [];
+            currentResetToken = nextToken;
+            clearAllLocalTickets();
+            localStorage.setItem(LOCAL_TOKEN_KEY, nextToken);
+            document.getElementById('slot-number').textContent = 'M-000';
+            document.getElementById('slot-detail').textContent = '추첨 대기 중';
+            saveLocal();
+            checkAlreadyRegistered();
+            renderAll();
+
+            if (GOOGLE_SCRIPT_URL) {
+                try {
+                    await fetch(GOOGLE_SCRIPT_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        cache: 'no-store',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ action: 'reset_all', resetToken: nextToken })
+                    });
+                    await new Promise(resolve => setTimeout(resolve, 600));
+                    await fetchFromCloud(true);
+                } catch (e) {
+                    console.error('전체 데이터 서버 초기화 오류:', e);
+                }
+            }
+        }
+
+        function saveLocal() {
+            localStorage.setItem(LOCAL_PARTICIPANTS_KEY, JSON.stringify(participants));
+        }
+
+        async function fetchFromCloud(force = false) {
+            if (!GOOGLE_SCRIPT_URL || isDrawing) return;
+
+            const requestStartedAt = Date.now();
+            if (!force && requestStartedAt - lastCloudSyncAt < 3500) {
+                return;
+            }
+
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 4000);
+                let payload;
+                try {
+                    const res = await fetch(`${GOOGLE_SCRIPT_URL}?t=${requestStartedAt}&r=${Math.random()}`, {
+                        cache: 'no-store',
+                        signal: controller.signal
+                    });
+                    payload = await res.json();
+                } finally {
+                    clearTimeout(timeoutId);
+                }
+
+                if (isDrawing) return;
+
+                const list = Array.isArray(payload) ? payload : payload?.participants;
+                if (payload && payload.resetToken) {
+                    applyResetToken(payload.resetToken, list || []);
+                } else if (Array.isArray(list) && list.length === 0 && localStorage.getItem(LOCAL_TICKET_KEY)) {
+                    clearAllLocalTickets();
+                    checkAlreadyRegistered();
+                }
+
+                if (Array.isArray(list)) {
+                    participants = list;
+                    lastCloudSyncAt = Date.now();
+                    saveLocal();
+                    renderAll();
+                }
+            } catch (e) {
+                console.error('동기화 오류:', e);
+            }
+        }
+
+        async function syncAndRender() {
+            if (GOOGLE_SCRIPT_URL) {
+                renderAll();
+                await fetchFromCloud(true);
+            } else {
+                renderAll();
+            }
+        }
+    </script>
+</body>
+</html>
